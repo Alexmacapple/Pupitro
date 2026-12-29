@@ -177,9 +177,13 @@ export function instants(notes) {
   return [...groupes.values()].sort((a, b) => a[0].depart - b[0].depart);
 }
 
+// Le moteur date mesures et curseur à la milliseconde. L'écart atteint quelques ticks
+// à tempo rapide, loin de la plus courte figure courante, la quadruple croche (30 ticks).
+const ARRONDI = 5;
+
 /** Rang du dernier instant commencé à cette position, le premier par défaut. */
 export function instantA(groupes, position) {
-  return Math.max(0, groupes.filter(([n]) => n.depart <= position).length - 1);
+  return Math.max(0, groupes.filter(([n]) => n.depart <= position + ARRONDI).length - 1);
 }
 
 export function situer(note) {

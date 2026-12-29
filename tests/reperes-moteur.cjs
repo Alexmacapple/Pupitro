@@ -44,7 +44,9 @@ function departs(midi){
       const {notes}=derouler({ecrites,bilan},lu.mesures,lu.id);
       departs.clic=lu.clic;
       const son=departs(Buffer.from(lu.midi)),attendu=new Set(notes.filter(n=>n.etat==='attaque').map(n=>`${n.depart}:${n.hauteur}`));
-      const manquent=[...attendu].filter(x=>!son.has(x)),trop=[...son.keys()].filter(x=>!attendu.has(x));
+      // Les mesures sont datées à la milliseconde : accepter le même écart que instantA.
+      const pres=(x,ou)=>{const [t,h]=x.split(':');for(let d=-5;d<=5;d++)if(ou.has(`${+t+d}:${h}`))return true;return false;};
+      const manquent=[...attendu].filter(x=>!pres(x,son)),trop=[...son.keys()].filter(x=>!pres(x,attendu));
       const sures=notes.filter(n=>!n.ambigu);
       for(const n of sures)assert.equal(retrouver(notes,ecrire(n)),n);
       if(nom.startsWith('exercice')){

@@ -121,9 +121,10 @@ test("un instant réunit l'accord et se retrouve depuis la position de lecture",
   const {notes} = charger(), groupes = instants(notes), note = cible(notes);
   assert.equal(groupes.flat().length, notes.length);
   assert.deepEqual(groupes.map(g => g[0].depart), [...new Set(notes.map(n => n.depart))].sort((a, b) => a - b));
-  for (const position of [note.depart, note.depart + 1, note.depart + 959])
-    assert.ok(groupes[instantA(groupes, position)].includes(note));
-  assert.ok(!groupes[instantA(groupes, note.depart - 1)].includes(note));
+  // Le moteur arrondit ses positions à la milliseconde : quelques ticks à tempo rapide.
+  for (const ecart of [-4, -1, 0, 1, 950])
+    assert.ok(groupes[instantA(groupes, note.depart + ecart)].includes(note), `écart ${ecart}`);
+  assert.ok(!groupes[instantA(groupes, note.depart - 30)].includes(note));
   assert.equal(instantA(groupes, -1), 0);
   assert.equal(situer(note), "Mesure 2, passage 2, noire 3");
   assert.equal(decrire(note), "sol, corde de sol, à vide");

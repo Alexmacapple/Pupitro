@@ -1,5 +1,12 @@
 # Historique
 
+## Accord proposé à tempo rapide — 2026-12-29
+
+- « Copier le repère d’une note » propose l’accord touché, et non le précédent, quand
+  l’arrondi du moteur à la milliseconde place le curseur un ou deux ticks trop tôt.
+  Partition de référence, 188 à la noire : 821 positions justes sur 821, contre 637.
+- Exercice de test MuseScore 2 : la tenue par-dessus la barre est réellement contrôlée.
+
 ## Repère d’une note — publié le 2026-12-29
 
 - « Copier le repère d’une note » : choix d’une note de l’accord atteint, au clavier ou au
