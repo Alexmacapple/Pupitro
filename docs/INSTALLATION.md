@@ -11,7 +11,7 @@ sources:
 
 # Installer Pupitro
 
-## État de publication au 24 octobre 2026
+## État de publication au 29 décembre 2026
 
 **Adresse d’installation : [https://alexmacapple.github.io/Pupitro/](https://alexmacapple.github.io/Pupitro/).**
 GitHub Pages est activé avec HTTPS. Le premier déploiement a été explicitement
@@ -19,13 +19,13 @@ autorisé et a réussi ; les ressources, l’import et la réouverture sans rés
 été contrôlés sur Chrome Mac. L’utilisateur confirme que la version autonome
 fonctionne sur iPhone ; la recette détaillée et la vérification iPad restent ouvertes.
 
-La version courante inclut le gestionnaire et ses correctifs, puis Espace pour
-lecture/pause. Sources `2ebaefc`, construction `6a6f747015111dd5e017`, publiée par le
-[workflow 40094538213](https://github.com/Alexmacapple/Pupitro/actions/runs/40094538213).
-Les 32 ressources HTTPS correspondent à la construction testée. La mise à jour
-depuis `7385c59dd8c93f227bbd` conserve les originaux, noms et réglages d’une
-bibliothèque synthétique dans un profil Chromium isolé. Le raccourci produit un
-signal audio sur le site publié ; nouvel import et réouverture passent hors ligne.
+La version courante ajoute la copie du repère d’une note. Sources `7952fc1`,
+construction `630c40e36a64fead7bef`, publiée par le
+[workflow 52504813304](https://github.com/Alexmacapple/Pupitro/actions/runs/52504813304).
+Les 33 ressources HTTPS correspondent à la construction testée. La mise à jour depuis
+`6a6f747015111dd5e017` conserve une partition d’exercice et sa vitesse dans un profil
+Chromium isolé ; le repère se copie ensuite sans réseau. Recette du bouton réussie
+dans WebKit sur le site publié.
 Utiliser la procédure ci-dessous sur chaque appareil.
 La confirmation physique iPhone concerne la première version `v0.2.0` ;
 ce gestionnaire reste à vérifier physiquement sur iPhone et iPad.
@@ -33,7 +33,7 @@ Les preuves détaillées restent dans [VALIDATION.md](VALIDATION.md).
 
 Pour recevoir les correctifs, ouvrir l’app avec Internet puis utiliser
 **Mettre à jour** à l’arrêt. La mise à jour ne s’active pas pendant la lecture.
-L’application contient 58 165 240 octets de ressources ; les partitions restent
+L’application contient 58 180 535 octets de ressources ; les partitions restent
 séparées dans le stockage local. Les preuves et réserves figurent dans
 [VALIDATION.md](VALIDATION.md).
 

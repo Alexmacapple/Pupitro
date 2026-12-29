@@ -1,12 +1,14 @@
 # Historique
 
-## Repère d’une note — non publié
+## Repère d’une note — publié le 2026-12-29
 
 - « Copier le repère d’une note » : choix d’une note de l’accord atteint, au clavier ou au
   toucher, puis copie d’une ligne qui la désigne dans ce fichier et à ce passage.
 - Une note ambiguë n’est jamais copiée. Copie refusée par le navigateur : texte sélectionné.
 - [Issue #2](https://github.com/Alexmacapple/Pupitro/issues/2) ; format, preuves et limites
-  dans [l’étude](docs/ETUDE-REPERES-NOTES.md).
+  dans [l’étude](docs/ETUDE-REPERES-NOTES.md). Publication manuelle de `7952fc1` par le
+  [workflow 52504813304](https://github.com/Alexmacapple/Pupitro/actions/runs/52504813304),
+  construction `630c40e36a64fead7bef` ; 33 ressources HTTPS vérifiées.
 
 ## Raccourci clavier — publié le 2026-10-24
 
