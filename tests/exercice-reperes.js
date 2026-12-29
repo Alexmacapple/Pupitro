@@ -19,14 +19,15 @@ export function exercice({version = "3.02", cordes = true} = {}) {
   const ancien = version === "2.06", {depart, arrivee} = liaison[version];
   const accord = (duree, notes, piste, lien = "") => `<Chord>${piste ? `<track>${piste}</track>` : ""}<durationType>${duree}</durationType>${notes
     .map(([hauteur, frette, corde]) => `<Note>${piste ? `<track>${piste}</track>` : ""}${lien}<pitch>${hauteur}</pitch><tpc>${NOM[hauteur]}</tpc>${cordes ? `<fret>${frette}</fret><string>${corde}</string>` : ""}</Note>`).join("")}</Chord>`;
-  const silence = duree => `<Rest><durationType>${duree}</durationType></Rest>`;
+  // MuseScore 2 place dans la voix 1 un silence sans piste : il y couperait la tenue.
+  const silence = (duree, piste) => `<Rest>${piste ? `<track>${piste}</track>` : ""}<durationType>${duree}</durationType></Rest>`;
   const mesure = (numero, signes, voix) => `<Measure number="${numero}">${signes}${ancien
     ? voix.map((contenu, i) => (i ? `<tick>${(numero - 1) * 1920}</tick>` : "") + contenu).join("")
     : voix.map(contenu => `<voice>${contenu}</voice>`).join("")}</Measure>`;
   const metrique = "<TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>";
   const portee = [
     mesure(1, "<startRepeat/>", [metrique + accord("quarter", ACCORD) + silence("quarter") + accord("half", TENUE, 0, depart)]),
-    mesure(2, "<endRepeat>2</endRepeat>", [accord("half", TENUE, 0, arrivee) + accord("half", ACCORD), silence("half") + accord("half", [[60, 0, 2]], 1)]),
+    mesure(2, "<endRepeat>2</endRepeat>", [accord("half", TENUE, 0, arrivee) + accord("half", ACCORD), silence("half", 1) + accord("half", [[60, 0, 2]], 1)]),
     mesure(3, "", [accord("whole", ACCORD)]),
   ].join("");
   const type = cordes ? '<StaffType group="tablature"><name>tab4StrCommon</name><lines>4</lines></StaffType>' : '<StaffType group="pitched"><name>stdNormal</name></StaffType>';

@@ -4,9 +4,9 @@ const {createHash}=require('node:crypto'),fs=require('node:fs'),assert=require('
 const browserType=require(process.env.PUPITRO_PLAYWRIGHT||'playwright')[process.env.PUPITRO_ENGINE||'chromium'];
 const base=process.env.PUPITRO_TEST_URL||'http://127.0.0.1:8770/';
 
-// Départs entendus, lus dans le MIDI du moteur sans passer par playback.js.
+// Départs entendus et leur fin, lus dans le MIDI du moteur sans passer par playback.js.
 function departs(midi){
-  const vus=new Set();let at=14;
+  const vus=new Map(),ouverts=new Map();let at=14;
   while(at<midi.length){
     const fin=at+8+midi.readUInt32BE(at+4);let i=at+8,tick=0,status=0;
     const vlq=()=>{let v=0,b;do{b=midi[i++];v=v*128+(b&127);}while(b&128);return v;};
@@ -15,7 +15,10 @@ function departs(midi){
       if(midi[i]&128)status=midi[i++];
       if(status===255){i++;const n=vlq();i+=n;}
       else if(status===240||status===247){const n=vlq();i+=n;}
-      else{const kind=status&240;if(kind===144&&midi[i+1]&&(status&15)!==departs.clic)vus.add(`${tick}:${midi[i]}`);i+=kind===192||kind===208?1:2;}
+      else{const kind=status&240,note=midi[i],canal=status&15,voie=`${canal}:${note}`;
+        if(canal!==departs.clic&&kind===144&&midi[i+1]){vus.set(`${tick}:${note}`,tick);ouverts.set(voie,`${tick}:${note}`);}
+        else if((kind===128||kind===144)&&ouverts.has(voie)){vus.set(ouverts.get(voie),tick);ouverts.delete(voie);}
+        i+=kind===192||kind===208?1:2;}
     }
     at=fin;
   }
@@ -41,13 +44,15 @@ function departs(midi){
       const {notes}=derouler({ecrites,bilan},lu.mesures,lu.id);
       departs.clic=lu.clic;
       const son=departs(Buffer.from(lu.midi)),attendu=new Set(notes.filter(n=>n.etat==='attaque').map(n=>`${n.depart}:${n.hauteur}`));
-      const manquent=[...attendu].filter(x=>!son.has(x)),trop=[...son].filter(x=>!attendu.has(x));
+      const manquent=[...attendu].filter(x=>!son.has(x)),trop=[...son.keys()].filter(x=>!attendu.has(x));
       const sures=notes.filter(n=>!n.ambigu);
       for(const n of sures)assert.equal(retrouver(notes,ecrire(n)),n);
       if(nom.startsWith('exercice')){
         assert.deepEqual(lu.mesures.map(e=>[e.id,e.tick]),[0,1,0,1,2].map((id,i)=>[id,i*1920]));
         const n=notes.find(x=>x.mesure===2&&x.passage===2&&x.tick===960&&x.corde===4);
         console.log(ecrire(n));console.log(annoncer(n));
+        // La blanche de la mesure 1 tient jusqu'au milieu de la mesure 2, aux deux passages.
+        for(const depart of [960,4800])assert.ok(son.get(`${depart}:71`)>depart+1440,`${nom} : tenue coupée à la barre`);
       }
       console.log(`${nom} · ${lu.mesures.length} mesures jouées · ${notes.length} notes, ${notes.length-sures.length} ambiguës · départs ${attendu.size}, absents du son ${manquent.length}, en trop ${trop.length} · ornements ${bilan.ornements}, masquées ${bilan.masquees}`);
       assert.deepEqual([manquent.slice(0,5),trop.slice(0,5)],[[],[]]);
