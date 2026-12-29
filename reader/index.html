@@ -32,6 +32,7 @@
       <a id="pdfLink" target="_blank" rel="noopener" hidden>Ouvrir le PDF</a>
       <button id="cancelImport" hidden>Annuler l’import</button>
       <button id="exportSource" hidden>Enregistrer le MSCZ dans Fichiers</button>
+      <button id="noteMarkButton" aria-haspopup="dialog" hidden>Copier le repère d’une note</button>
     </div>
     <div id="score" role="region" aria-label="Pages de la partition"></div>
     <p class="hint">Avec un clavier : Espace, lecture/pause, hors des champs, boutons et dialogues.</p>
@@ -71,6 +72,14 @@
     <p>Choisis le son de chaque partie, son volume, ou les parties à écouter seules.</p>
     <div id="parts"></div>
     <p class="hint">Dans la banque de MuseScore 2, l’ukulélé et la mandoline utilisent le même son de guitare nylon. Flûte, accordéon et percussions ont leurs propres sons.</p>
+  </dialog>
+  <dialog id="noteMark" aria-labelledby="noteMarkTitle">
+    <div class="dialog-title"><h2 id="noteMarkTitle" tabindex="-1" autofocus>Copier le repère d’une note</h2><button id="closeNoteMark">Fermer</button></div>
+    <p>Choisis la note à signaler. Son repère la désigne exactement dans ce fichier, à ce passage.</p>
+    <fieldset id="noteMarkChoices"><legend id="noteMarkPlace"></legend><div></div></fieldset>
+    <div class="library-actions"><button id="previousNotes">Accord précédent</button><button id="nextNotes">Accord suivant</button><button id="copyNoteMark" class="primary">Copier le repère de cette note</button></div>
+    <p id="noteMarkStatus" role="status"></p>
+    <label id="noteMarkField">Repère <textarea id="noteMarkText" rows="4" readonly spellcheck="false"></textarea></label>
   </dialog>
   <dialog id="library" aria-labelledby="libraryTitle">
     <div class="dialog-title"><h2 id="libraryTitle">Sur cet appareil</h2><button id="closeLibrary">Fermer</button></div>

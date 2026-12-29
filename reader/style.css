@@ -34,3 +34,10 @@ main{padding-bottom:calc(var(--dock-height,260px) + 18px)}
 @media(max-width:640px){.offline-bar{padding:10px 6px}.header-actions{gap:12px}.header-actions button{flex-grow:1}.header-actions{width:100%}.offline-bar p{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.signal{transition:none}}
 .signal{color:var(--signal-idle)}.signal.active{color:var(--signal-active)}
+
+#noteMarkChoices{margin:16px 0 0;padding:8px 14px;border:1px solid var(--field-line);border-radius:9px;min-width:0}
+#noteMarkChoices legend{padding:0 6px;font-weight:600}
+#noteMarkChoices label{display:flex;align-items:center;gap:10px;min-height:44px}
+#noteMarkField{display:grid;gap:8px}
+#noteMarkText{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--field-line);border-radius:7px;padding:8px;resize:vertical}
+#noteMarkText:focus-visible{outline:3px solid #7453b2;outline-offset:3px}

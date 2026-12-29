@@ -6,7 +6,7 @@ import {mkdtempSync, writeFileSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {exercice} from "./exercice-reperes.js";
-import {annoncer, attaque, derouler, ecrire, lireNotes, lireRepere, retrouver, voisine} from "../scripts/etude-reperes.js";
+import {annoncer, attaque, decrire, derouler, ecrire, instantA, instants, lireNotes, lireRepere, retrouver, situer, voisine} from "../reader/note-marks.js";
 
 // Ordre rendu par le moteur du lecteur pour cet exercice : 1, 2, 1, 2, 3.
 // tests/reperes-moteur.cjs le contrôle dans un navigateur.
@@ -115,4 +115,18 @@ test("le lecteur indépendant retrouve la même note, et refuse l'interversion",
     for (const faux of [repere.replace("passage=2", "passage=1"), repere.replace("corde=4", "corde=2")])
       assert.equal(relire(faux).status, 2);
   }
+});
+
+test("un instant réunit l'accord et se retrouve depuis la position de lecture", () => {
+  const {notes} = charger(), groupes = instants(notes), note = cible(notes);
+  assert.equal(groupes.flat().length, notes.length);
+  assert.deepEqual(groupes.map(g => g[0].depart), [...new Set(notes.map(n => n.depart))].sort((a, b) => a - b));
+  for (const position of [note.depart, note.depart + 1, note.depart + 959])
+    assert.ok(groupes[instantA(groupes, position)].includes(note));
+  assert.ok(!groupes[instantA(groupes, note.depart - 1)].includes(note));
+  assert.equal(instantA(groupes, -1), 0);
+  assert.equal(situer(note), "Mesure 2, passage 2, noire 3");
+  assert.equal(decrire(note), "sol, corde de sol, à vide");
+  assert.equal(decrire(note, groupes[instantA(groupes, note.depart)]), "sol, corde de sol, à vide, voix 1");
+  assert.match(decrire(note, [note, {...note, portee: 2}]), /portée 1/);
 });

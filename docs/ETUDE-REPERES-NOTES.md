@@ -1,14 +1,24 @@
 # Désigner une note précise, y compris dans une reprise
 
 Étude de l’[issue nº 2](https://github.com/Alexmacapple/Pupitro/issues/2), 29 décembre 2026,
-depuis `898baeb`. Hors interface : `reader/` et le site publié ne changent pas.
+depuis `898baeb`. Étude d’abord menée hors interface, puis reprise dans le lecteur.
+
+## Dans le lecteur
+
+« Copier le repère d’une note » ouvre l’accord atteint par la lecture. Une note par bouton
+radio, « Accord précédent » et « Accord suivant » pour se déplacer. Le repère part dans le
+presse-papiers ; s’il est refusé, son texte reste sélectionné. Une note ambiguë n’est
+jamais copiée. La position de lecture ne change pas, une lecture en cours passe en pause.
+
+Pour corriger dans IANN, ouvrir dans Pupitro l’édition `-MuseScore2.mscz` du dossier livré :
+le repère est lié à ce fichier exact.
 
 ## Conclusion
 
 Faisable en local, sans dépendance nouvelle. Un repère d’une ligne désigne une note
 écrite et le passage où elle est jouée. Un second lecteur, écrit en Python sans le
 code JavaScript, retrouve la même note. Si deux notes restent possibles, le repère
-est refusé. Aucun écran ni essai avec VoiceOver à ce stade.
+est refusé.
 
 ## Le repère
 
@@ -46,6 +56,15 @@ Annonce produite : « Mesure 2, passage 2, noire 3, voix 1, sol, corde de sol, �
   une tablature privée de 56 mesures écrites et 63 jouées.
 - Même tablature face au relevé d’IANN : 2 079 attaques sur 2 079 à la même mesure jouée, au
   même tick, sur la même corde et la même case, dans les trois éditions livrées.
+- `tests/note-mark.cjs`, Chromium et WebKit : clavier seul, toucher, second passage, refus du
+  presse-papiers, unisson sans corde, changement de partition. Six défauts introduits un à un
+  dans l’interface sont détectés. axe-core ne relève aucune violation dans le dialogue, à 320
+  et 1 100 pixels de large ; il ne juge ni les annonces ni le confort.
+- VoiceOver avec Safari, macOS 26.5.2, 29 décembre 2026, exercice de trois mesures, au clavier :
+  bouton, note choisie, place de l’accord, changement d’accord, copie et retour au bouton sont
+  annoncés. Première version muette à l’ouverture quand le focus allait droit sur un bouton
+  radio, avec ou sans `autofocus`. Le titre reçoit maintenant le focus, ouverture annoncée
+  cinq fois sur cinq. Traces lues dans la dernière phrase de VoiceOver, sans écoute humaine.
 - Coût sur ce fichier : 20 à 33 ms sous Node sur le MacBook Pro. Non mesuré sur iPhone.
 
 ## Limites et conséquences
@@ -60,13 +79,14 @@ Annonce produite : « Mesure 2, passage 2, noire 3, voix 1, sol, corde de sol, �
 - Une tenue dont le départ n’est pas joué juste avant n’a pas de point de réécoute.
 - MuseScore 4 : lu par l’étude, mais le moteur du lecteur refuse ce format sur le fichier essayé.
 - Les noms de cordes sont ceux du ukulélé. Aucun autre instrument essayé.
-- Restent à éprouver : portées multiples, triolets, renvois de type D.C., annonce réelle avec
-  VoiceOver, focus et réécoute sur iPhone et iPad.
+- Restent à éprouver : portées multiples, triolets, renvois de type D.C., curseur VoiceOver
+  et gestes, focus et réécoute sur iPhone et iPad.
 
 ## Relancer
 
     npm test
     bash scripts/serve-web.sh
+    PUPITRO_PLAYWRIGHT=/chemin/playwright npm run test:note-mark
     PUPITRO_PLAYWRIGHT=/chemin/playwright node tests/reperes-moteur.cjs [partition.mscz]
 
 Ajouter `PUPITRO_ENGINE=webkit` pour WebKit. Garder les partitions privées hors du dépôt.

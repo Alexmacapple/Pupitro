@@ -9,6 +9,7 @@
 | `reader/playback.js` | Parseur MIDI partagé, métriques, décompte, boucle, clic, tempos, positions et sélection au pointeur |
 | `reader/library.js` | Base v2, catalogue léger, CRUD atomique, réglages, snapshot et URL de Blob temporaires |
 | `reader/backup.js` | Sauvegarde binaire locale des originaux/noms/réglages et vérification avant restauration |
+| `reader/note-marks.js` | Notes jouées d’un MSCZ, repère d’une ligne, description lue par le dialogue |
 | `reader/score-metadata.js` | Titre de repli et budget commun des métadonnées d’import, de stockage et de sauvegarde |
 | `reader/sw.js` | Cache immuable par version et activation des mises à jour |
 | `reader/offline.js` | État hors ligne et demande de mise à jour |
@@ -20,6 +21,7 @@
 | `serve_reader.py`, `tests/test_legacy_server.py` | Serveur Mac historique : autorité HTTP, échéance d’envoi et erreurs ; tests avec convertisseur simulé |
 | `tests/legacy.cjs`, `tests/browser.cjs` | Migration v2 et recette Chromium/WebKit, dont souris et toucher |
 | `tests/keyboard.cjs` | Espace : lecture/pause, fin réelle, focus, dialogues, répétitions et états occupés |
+| `tests/note-mark.cjs`, `tests/reperes*` | Choix et copie d’un repère au clavier et au toucher, format, concordance avec le moteur |
 | `tests/library.cjs`, `tests/backup.test.js` | Gestionnaire réel IndexedDB, annulations, erreurs de quota, redémarrage hors ligne et aller-retour de sauvegarde |
 | `tests/library-recovery.cjs`, `tests/fixtures.cjs` | MSCZ synthétiques, récupération de connexion, budget de sauvegarde et états de focus |
 | `tests/test_build_web.py` | Propriété de la sortie, empreintes, liens symboliques et reconstruction sans écrasement local |

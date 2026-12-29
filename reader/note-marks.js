@@ -1,6 +1,6 @@
-// Étude de l'issue nº 2, hors interface. Désigner une note d'un MSCZ dans un
-// passage joué. Lecture seule : ni le fichier ni la bibliothèque ne changent.
-import {unzipSync} from "../reader/assets/fflate.js";
+// Désigner une note d'un MSCZ dans un passage joué.
+// Format et limites : docs/ETUDE-REPERES-NOTES.md. Lecture seule : ni le fichier ni la bibliothèque ne changent.
+import {unzipSync} from "./assets/fflate.js";
 
 const DUREES = {whole: 1920, half: 960, quarter: 480, eighth: 240, "16th": 120, "32nd": 60, "64th": 30};
 const ORNEMENT = /^(grace|acciaccatura|appoggiatura)/;
@@ -122,8 +122,9 @@ export function derouler({ecrites, bilan}, evenements, partition) {
       .sort((a, b) => a.portee - b.portee || a.tick - b.tick || a.voix - b.voix || (a.corde ?? 0) - (b.corde ?? 0) || b.hauteur - a.hauteur);
     for (const n of jouees) notes.push({partition, ...n, passage, joue: rang + 1, depart: tick + n.tick});
   }
-  const compte = Map.groupBy(notes, ecrire);
-  for (const n of notes) n.ambigu = compte.get(ecrire(n)).length > 1;
+  const compte = new Map();
+  for (const n of notes) compte.set(ecrire(n), (compte.get(ecrire(n)) ?? 0) + 1);
+  for (const n of notes) n.ambigu = compte.get(ecrire(n)) > 1;
   return {notes, bilan};
 }
 
@@ -169,14 +170,36 @@ export function attaque(notes, note) {
   return ici;
 }
 
-export function annoncer(note) {
+/** Les notes écrites au même instant, dans l'ordre de jeu. */
+export function instants(notes) {
+  const groupes = new Map();
+  for (const n of notes) groupes.set(n.depart, [...groupes.get(n.depart) ?? [], n]);
+  return [...groupes.values()].sort((a, b) => a[0].depart - b[0].depart);
+}
+
+/** Rang du dernier instant commencé à cette position, le premier par défaut. */
+export function instantA(groupes, position) {
+  return Math.max(0, groupes.filter(([n]) => n.depart <= position).length - 1);
+}
+
+export function situer(note) {
+  const temps = (note.tick / 480 + 1).toLocaleString("fr-FR", {maximumFractionDigits: 2});
+  return `Mesure ${note.mesure}, passage ${note.passage}, noire ${temps}`;
+}
+
+/** Portée et voix ne sont dites que si elles distinguent les notes proposées. */
+export function decrire(note, groupe = [note]) {
+  const varie = champ => groupe.some(n => n[champ] !== note[champ]);
   // Nom écrit dans le fichier, rangé par quintes : 14 pour do, 21 pour do dièse.
   const quinte = note.nom - 13, signe = ["double bémol", "bémol", "", "dièse", "double dièse"][Math.floor(quinte / 7) + 2];
   const lettre = signe === undefined ? "nom de note inconnu"
     : `${["fa", "do", "sol", "ré", "la", "mi", "si"][(quinte + 14) % 7]} ${signe}`.trim();
-  const temps = (note.tick / 480 + 1).toLocaleString("fr-FR", {maximumFractionDigits: 2});
   const corde = note.corde === null ? "corde inconnue, case inconnue"
     : `corde de ${CORDES[note.corde - 1] ?? note.corde}, ${note.case ? `case ${note.case}` : "à vide"}`;
-  return [`Mesure ${note.mesure}`, `passage ${note.passage}`, `noire ${temps}`, `voix ${note.voix}`, lettre, corde,
-    note.etat === "tenue" && "tenue, pas de nouvelle attaque", note.ambigu && "repère ambigu"].filter(Boolean).join(", ") + ".";
+  return [lettre, corde, varie("portee") && `portée ${note.portee}`, varie("voix") && `voix ${note.voix}`,
+    note.etat === "tenue" && "tenue, pas de nouvelle attaque", note.ambigu && "repère ambigu"].filter(Boolean).join(", ");
+}
+
+export function annoncer(note) {
+  return `${situer(note)}, voix ${note.voix}, ${decrire(note)}.`;
 }

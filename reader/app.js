@@ -2,6 +2,7 @@
 import {importScore} from "./import-score.js";
 import {saveScore,getScore,getScoreInfo,listScores,renameScore,deleteScore,snapshotLibrary,openRecord,saveSettings,getSettings,requestPersistence,storageState} from "./library.js";
 import {encodeBackup,inspectBackup} from "./backup.js";
+import {lireNotes,derouler,ecrire,instants,instantA,situer,decrire} from "./note-marks.js";
 import {initializeOffline,activateUpdate} from "./offline.js";
 import {positionAtPoint,tempoAtTick,countInAtTick,loopBounds,cursorScrollOptions} from "./playback.js";
 const $ = id => document.getElementById(id);
@@ -241,7 +242,7 @@ function duplicateChoice(record,signal){
 function fileOperationUi(busy,label="Annuler l’ajout"){
   if(busy&&!fileOperationFocus)fileOperationFocus=document.activeElement;
   for(const id of ["openFile","libraryButton","libraryAdd","exportLibrary","restoreLibrary","backupFile"])$(id).disabled=busy;
-  for(const id of ["play","stop","seek","goMeasure"])$(id).disabled=busy||!score;
+  for(const id of ["play","stop","seek","goMeasure","noteMarkButton"])$(id).disabled=busy||!score;
   $("cancelImport").hidden=$("cancelLibraryOperation").hidden=!busy;
   $("cancelImport").textContent=label;
   for(const button of $("libraryItems").querySelectorAll("button"))button.disabled=busy;
@@ -379,7 +380,7 @@ async function restoreRecord(record){
     }
     $("zoom").dispatchEvent(new Event("change"));
     activeUrls?.release();activeUrls=nextUrls;activeRecord=record;
-    $("exportSource").hidden=false;
+    $("exportSource").hidden=$("noteMarkButton").hidden=false;
     $("sourceNote").textContent="Clique ou touche une note pour écouter à partir de là ; pendant la lecture, un clic met en pause. Rendu web : la mise en page peut différer de MuseScore 2. Partition et lecture conservées sur cet appareil.";
     history.replaceState(null,"",`?score=${record.id}`);
     await saveSettings("last-score",record.id);
@@ -403,6 +404,63 @@ $("exportSource").onclick=()=>{
   if(!activeRecord)return;
   downloadFile("source",activeRecord.source,activeRecord.filename);
 };
+let noteMarks;
+function selectedNote(){
+  const choice=$("noteMarkChoices").querySelector("input:checked");
+  return choice?noteMarks.groups[noteMarks.at][Number(choice.value)]:null;
+}
+function describeNoteMark(){$("noteMarkText").value=ecrire(selectedNote());$("noteMarkStatus").textContent="";}
+function showNotes(at){
+  noteMarks.at=at;
+  const group=noteMarks.groups[at];
+  $("noteMarkPlace").textContent=situer(group[0]);
+  $("noteMarkChoices").querySelector("div").replaceChildren(...group.map((note,index)=>{
+    const label=document.createElement("label"),input=document.createElement("input");
+    input.type="radio";input.name="noteMarkChoice";input.value=String(index);input.checked=index===0;
+    input.onchange=describeNoteMark;
+    label.append(input,` ${decrire(note,group)}`);
+    return label;
+  }));
+  describeNoteMark();
+}
+function moveNotes(step){
+  const at=noteMarks.at+step;
+  if(!noteMarks.groups[at]){$("noteMarkStatus").textContent=step>0?"Dernier accord de la partition.":"Premier accord de la partition.";return;}
+  showNotes(at);
+  const group=noteMarks.groups[at];
+  $("noteMarkStatus").textContent=`${situer(group[0])}. ${group.length>1?`${group.length} notes, choisie : `:""}${decrire(group[0],group)}.`;
+}
+$("noteMarkButton").onclick=async()=>{
+  const record=activeRecord;
+  if(!record||importing||restoring)return;
+  stop();
+  try{
+    if(noteMarks?.record!==record){
+      const octets=new Uint8Array(await record.source.arrayBuffer());
+      const events=score.measureEvents.map(event=>({...event,tick:event.tick*480/score.ppq}));
+      if(record!==activeRecord||importing||restoring)return;
+      const groups=instants(derouler(lireNotes(octets),events,record.id).notes);
+      if(!groups.length)throw new Error("Aucune note à désigner.");
+      noteMarks={record,groups,at:0};
+    }
+  }catch(error){status(`Repères indisponibles pour cette partition. ${error.message||String(error)}`);return;}
+  showNotes(instantA(noteMarks.groups,currentTick*480/score.ppq));
+  $("noteMark").showModal();
+};
+$("previousNotes").onclick=()=>moveNotes(-1);
+$("nextNotes").onclick=()=>moveNotes(1);
+$("closeNoteMark").onclick=()=>$("noteMark").close();
+$("copyNoteMark").onclick=async()=>{
+  const note=selectedNote(),text=ecrire(note);
+  if(note.ambigu){$("noteMarkStatus").textContent="Deux notes identiques, sans corde dans le fichier : ce repère ne les distingue pas. Rien n’est copié.";return;}
+  try{
+    await navigator.clipboard.writeText(text);
+    $("noteMarkStatus").textContent=`Repère copié : ${situer(note)}, ${decrire(note,noteMarks.groups[noteMarks.at])}.`;
+  }catch{
+    $("noteMarkText").focus();$("noteMarkText").select();
+    $("noteMarkStatus").textContent="Le navigateur a refusé la copie. Le repère est sélectionné, copie-le toi-même.";
+  }
+};
 let libraryAction, libraryActionBusy=false;
 async function clearRecord(){
   if(score)stop();
@@ -411,7 +469,7 @@ async function clearRecord(){
   activeUrls?.release();activeUrls=null;score=undefined;parts.clear();cursor.remove();
   $("score").replaceChildren();$("parts").replaceChildren();
   $("title").textContent="Choisir une partition";document.title="Pupitro";
-  $("pdfLink").removeAttribute("href");$("pdfLink").hidden=$("exportSource").hidden=true;
+  $("pdfLink").removeAttribute("href");$("pdfLink").hidden=$("exportSource").hidden=$("noteMarkButton").hidden=true;
   $("play").disabled=$("stop").disabled=$("seek").disabled=$("goMeasure").disabled=true;
   $("seek").value="0";$("clock").textContent="0:00 / 0:00";$("measure").textContent="Mesure 1";
   $("sourceNote").textContent="Import et lecture sur cet appareil. Tes partitions ne sont envoyées à aucun serveur.";

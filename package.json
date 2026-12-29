@@ -10,6 +10,7 @@
     "test:library": "node tests/library.cjs",
     "test:recovery": "node tests/library-recovery.cjs",
     "test:keyboard": "node tests/keyboard.cjs",
+    "test:note-mark": "node tests/note-mark.cjs",
     "build": "python3 scripts/build_web.py"
   },
   "devDependencies": {"@playwright/test": "1.64.1"}

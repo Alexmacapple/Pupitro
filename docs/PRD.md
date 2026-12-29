@@ -29,6 +29,7 @@ sans abonnement et sans dépendre d’un Mac allumé.
 - Démarrer depuis une note cliquée ou touchée ; pendant la lecture ou le décompte,
   le même geste met en pause, puis un nouveau clic démarre depuis la note visée.
 - Six instruments : percussion, guitare, ukulélé, mandoline, flûte et accordéon.
+- Désigner une note d’un accord, à un passage donné, et copier son repère au clavier ou au toucher.
 - Installer l’app depuis Safari ; pas d’achat sans accord explicite.
 - iPhone 12 Pro Max présumé et iPad M4 ; versions système encore inconnues.
 - Accord utilisateur : un rendu web différent est accepté si tout s’affiche bien.

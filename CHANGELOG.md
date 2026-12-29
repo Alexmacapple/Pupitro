@@ -1,5 +1,13 @@
 # Historique
 
+## Repère d’une note — non publié
+
+- « Copier le repère d’une note » : choix d’une note de l’accord atteint, au clavier ou au
+  toucher, puis copie d’une ligne qui la désigne dans ce fichier et à ce passage.
+- Une note ambiguë n’est jamais copiée. Copie refusée par le navigateur : texte sélectionné.
+- [Issue #2](https://github.com/Alexmacapple/Pupitro/issues/2) ; format, preuves et limites
+  dans [l’étude](docs/ETUDE-REPERES-NOTES.md).
+
 ## Raccourci clavier — publié le 2026-10-24
 
 - Espace commande lecture, pause et reprise ; pendant la préparation ou le

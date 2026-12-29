@@ -23,7 +23,7 @@ function departs(midi){
 }
 (async()=>{
   const {exercice}=await import('./exercice-reperes.js');
-  const {annoncer,derouler,ecrire,lireNotes,retrouver}=await import('../scripts/etude-reperes.js');
+  const {annoncer,derouler,ecrire,lireNotes,retrouver}=await import('../reader/note-marks.js');
   const lots=[['exercice 3.02',exercice()],['exercice 2.06',exercice({version:'2.06'})],
     ...process.argv.slice(2).map((f,i)=>[`partition ${i+1}`,fs.readFileSync(f)])];
   const browser=await browserType.launch();
