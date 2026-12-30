@@ -1,5 +1,12 @@
 # Historique
 
+## Silence après la dernière note — 2026-12-30
+
+- Quand la dernière mesure finit par un silence, la lecture, le métronome et la boucle
+  vont jusqu’au bout de cette mesure. Ils s’arrêtaient avec la dernière note.
+- Une mesure finale volontairement courte ou longue garde sa durée écrite. Les partitions
+  déjà enregistrées sont à réimporter.
+
 ## Boucle dans une reprise — 2026-12-30
 
 - La boucle reste dans les mesures choisies quand le passage est répété : la mesure 2

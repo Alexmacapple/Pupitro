@@ -17,7 +17,7 @@ function encode(value) {
   return bytes;
 }
 
-export function readMidiTiming(raw, {silentDuration = 0, lastMeasure = 0} = {}) {
+export function readMidiTiming(raw, {silentDuration = 0, lastMeasure} = {}) {
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const text = (at, length) => decoder.decode(raw.subarray(at, at + length));
   if (raw.length < 14 || text(0, 4) !== "MThd") fail();
@@ -93,12 +93,15 @@ export function readMidiTiming(raw, {silentDuration = 0, lastMeasure = 0} = {}) 
   if (!channels.size && Number.isFinite(silentDuration) && silentDuration > 0) {
     lastTick = Math.max(lastTick, secondsTick(silentDuration));
   }
-  // The MIDI stops with its last note. When the final measure starts after it,
-  // extend the timeline to that measure's end so playback and loops can reach it.
-  const lastStart = Number.isFinite(lastMeasure) && lastMeasure > 0 ? secondsTick(lastMeasure) : 0;
-  if (lastStart >= lastTick && lastStart) {
-    const [beats, unit] = [...meters].sort((a, b) => a[0] - b[0]).at(-1)[1];
-    lastTick = lastStart + Math.round(ppq * 4 * beats / unit);
+  // The MIDI stops with its last note, before any written silence. Its last meter
+  // gives the real length of the final measure, short or long: end there.
+  if (Number.isFinite(lastMeasure) && lastMeasure >= 0) {
+    const [meterTick, [beats, unit]] = [...meters].sort((a, b) => a[0] - b[0]).at(-1);
+    const bar = Math.round(ppq * 4 * beats / unit), start = secondsTick(lastMeasure);
+    // Positions are rounded to the millisecond: snap to the bar line they stand for.
+    const line = meterTick + Math.round((start - meterTick) / bar) * bar;
+    const slack = secondsTick(lastMeasure + .001) - start + 1;
+    lastTick = Math.max(lastTick, (Math.abs(line - start) <= slack ? line : start) + bar);
   }
   if (!Number.isSafeInteger(lastTick) || !lastTick) fail();
   const lastTempo = tempo.at(-1);

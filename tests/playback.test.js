@@ -56,9 +56,24 @@ test("trailing silent measures stay playable and loopable",()=>{
   const score={...data,measureCount:3,measureEvents:starts.map((s,id)=>({id,tick:data.secondsTick(s)}))};
   assert.deepEqual([1,2,3].map(n=>loopBounds(score,n,n)),
     [{start:0,end:1920},{start:1920,end:3840},{start:3840,end:5760}]);
-  // Une dernière mesure qui sonne garde la fin exacte du MIDI.
-  for (const last of [undefined,NaN,0,.499]) assert.equal(at(last).totalTicks,480);
+  // Sans position connue, la fin du MIDI reste la seule référence.
+  for (const last of [undefined,NaN,-1]) assert.equal(at(last).totalTicks,480);
   assert.equal(at(.5).totalTicks,2400);
+});
+
+test("the last measure keeps the silence written after its last note",()=>{
+  const meter=(delta,n,d)=>[...delta,255,88,4,n,d,24,8],end=(raw,lastMeasure)=>preparePlayback(raw,{lastMeasure}).totalTicks;
+  // Une noire puis un silence, dans une mesure unique à quatre temps.
+  assert.equal(end(midi(note),0),1920);
+  // Le moteur écrit la durée réelle de la mesure : 2/4 pour une fin courte, 5/4 pour une longue.
+  const late=[0x8f,0,144,60,64,0x83,0x60,128,60,0];
+  assert.equal(end(midi([...meter([0],4,2),...late]),2),3840);
+  for(const [n,d,total] of [[1,2,2400],[2,2,2880],[5,2,4320],[6,3,3360]])
+    assert.equal(end(midi([...meter([0],4,2),...meter([0x8f,0],n,d),0,144,60,64,0x83,0x60,128,60,0]),2),total);
+  // Position arrondie à la milliseconde : la barre retrouve son tick exact.
+  assert.equal(end(midi([...meter([0],4,2),...late]),1.999),3840);
+  // Une note tenue au-delà de la mesure n’est jamais coupée.
+  assert.equal(end(midi([...meter([0],1,2),0,144,60,64,0x87,0x40,128,60,0]),0),960);
 });
 
 test("a trailing silent measure lasts one bar of the current meter",()=>{
