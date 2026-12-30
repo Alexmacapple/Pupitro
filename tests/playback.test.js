@@ -138,3 +138,28 @@ test("cancelling during the digest never starts an import worker",async t=>{
   await assert.rejects(imported,{name:"AbortError"});
   assert.equal(workers,0);
 });
+
+test("a loop stays inside the chosen measures when a repeat is played",()=>{
+  // Chaque mesure dure 10 ticks ; l’ordre joué est donné mesure par mesure.
+  const loop=(played,start,end)=>loopBounds({measureEvents:played.map((n,i)=>({id:n-1,tick:i*10})),
+    measureCount:Math.max(...played),totalTicks:played.length*10},start,end);
+  const repeat=[1,2,1,2,3,4];
+  assert.deepEqual(loop(repeat,2,2),{start:10,end:20});
+  assert.deepEqual(loop(repeat,2,3),{start:30,end:50});
+  assert.deepEqual(loop(repeat,1,2),{start:0,end:40},"Une reprise entière reste jouée");
+  assert.deepEqual(loop(repeat,1,4),{start:0,end:60});
+  const endings=[1,2,1,3,4];
+  assert.deepEqual(loop(endings,1,2),{start:0,end:20});
+  assert.deepEqual(loop(endings,1,3),{start:0,end:40});
+  assert.deepEqual(loop(endings,2,3),{start:10,end:40},"Aucun passage direct : le trajet joué est gardé");
+  assert.deepEqual(loop([1,2,3,4,1,2],4,4),{start:30,end:40},"Da capo : la dernière mesure écrite n’est pas la fin");
+  assert.equal(loop([1,3],2,2),null);
+});
+
+test("a point played twice chooses the pass inside the loop",()=>{
+  const at={page:0,x:.5,y:.1,width:0,height:.2};
+  const events=[{...at,tick:10},{...at,tick:30}];
+  assert.equal(positionAtPoint(events,0,.5,.2,0).tick,10);
+  assert.equal(positionAtPoint(events,0,.5,.2,0,{start:30,end:50}).tick,30);
+  assert.equal(positionAtPoint(events,0,.5,.2,40,{start:0,end:20}).tick,10);
+});

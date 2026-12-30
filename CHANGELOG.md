@@ -1,6 +1,15 @@
 # Historique
 
-## Fichier MuseScore 4 — à publier
+## Boucle dans une reprise — 2026-12-30
+
+- La boucle reste dans les mesures choisies quand le passage est répété : la mesure 2
+  seule se joue seule. Elle repassait par le début de la reprise.
+- Au retour de la boucle, les premières notes de la mesure suivante ne s’entendent plus.
+- Toucher une note répétée garde la boucle active quand un de ses passages est dedans.
+- Nouveau parcours `npm run test:loop`. Le test de suppression attend la liste
+  reconstruite : il échouait dans WebKit alors que le focus revenait bien.
+
+## Fichier MuseScore 4 — 2026-12-30
 
 - Le message d’import dit maintenant qu’un fichier vient de MuseScore 4 et qu’il faut
   choisir une édition MuseScore 2 ou 3. Il annonçait à tort un export MIDI invalide.

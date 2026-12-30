@@ -24,7 +24,15 @@ function boundary(){return loopBounds(score,Number($("loopStart").value),Number(
 function enabled(part){const anySolo=[...parts.values()].some(p=>p.solo);return !part.muted&&(!anySolo||part.solo);}
 function applyPart(part){if(!synth)return;const preset=presets[part.sound];synth.setChannelType(part.channel,part.sound==="percussion");synth.midiProgramSelect(part.channel,fontId,preset.bank,preset.program);synth.midiControl(part.channel,7,Math.round(part.fileVolume*part.volume));if(!enabled(part))synth.midiAllSoundsOff(part.channel);}
 function refreshParts(){for(const part of parts.values())applyPart(part);}
-function playerHook(_s,type,event){const ch=event.getChannel();if(ch===score.clickChannel){if(type===144&&event.getVelocity()>0){if(!$("metronome").checked)return true;event.setVelocity(Math.round(event.getVelocity()*Number($("clickVolume").value)/100));}return false;}const part=parts.get(ch);if(!part)return false;if(type===192){applyPart(part);return true;}if(type===176){if(event.getControl()===0||event.getControl()===32)return true;if(event.getControl()===7){part.fileVolume=event.getValue();event.setValue(Math.round(part.fileVolume*part.volume));}}if(type===144&&event.getVelocity()>0&&!enabled(part))return true;return false;}
+// Le contrôle périodique arrive après la barre : taire les attaques qui débordent de la boucle.
+// Après un déplacement, le moteur annonce encore l’ancienne position : attendre qu’elle change.
+let moved=false;
+function afterLoop(tick){
+  if(!playing||!$("loop").checked)return false;
+  if(tick<(boundary()?.end??Infinity)){moved=false;return false;}
+  return !moved;
+}
+function playerHook(s,type,event){const ch=event.getChannel();if(type===144&&event.getVelocity()>0&&afterLoop(s.getPlayerCurrentTick()))return true;if(ch===score.clickChannel){if(type===144&&event.getVelocity()>0){if(!$("metronome").checked)return true;event.setVelocity(Math.round(event.getVelocity()*Number($("clickVolume").value)/100));}return false;}const part=parts.get(ch);if(!part)return false;if(type===192){applyPart(part);return true;}if(type===176){if(event.getControl()===0||event.getControl()===32)return true;if(event.getControl()===7){part.fileVolume=event.getValue();event.setValue(Math.round(part.fileVolume*part.volume));}}if(type===144&&event.getVelocity()>0&&!enabled(part))return true;return false;}
 async function checkedFetch(url){const response=await fetch(url);if(!response.ok){const error=new Error(`Chargement impossible (${response.status}) : ${url}`);error.status=response.status;throw error;}return response;}
 function beginAudioSession(){
   // WebKit otherwise treats Web Audio as ambient sound, muted by the
@@ -65,7 +73,7 @@ function cancelCount(){for(const oscillator of countOscillators){try{oscillator.
 function stop(reset=false){generation++;cancelCount();if(synth){if(playing)currentTick=synth.getPlayerCurrentTick();synth.stopPlayer();synth.midiAllSoundsOff();}playing=false;starting=false;endAudioSession();if(reset)currentTick=0;$("play").textContent="Écouter";$("play").disabled=Boolean(importing||restoring||!score);$("audioSignal").classList.remove("active");paint();status(reset?"Prêt à écouter.":"Lecture en pause.");}
 async function precount(token){const {beats:count,secondsPerBeat}=countInAtTick(score,currentTick,Number($("speed").value));status(`Décompte : ${count} temps…`);for(let i=0;i<count;i++){const oscillator=context.createOscillator(),v=context.createGain();oscillator.type="sine";oscillator.frequency.value=i===0?1000:760;const t=context.currentTime+.05+i*secondsPerBeat;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.15*Number($("clickVolume").value)/100,t+.002);v.gain.exponentialRampToValueAtTime(.0001,t+.07);oscillator.connect(v);v.connect(gain);oscillator.start(t);oscillator.stop(t+.08);countOscillators.add(oscillator);oscillator.onended=()=>{countOscillators.delete(oscillator);v.disconnect();};}await new Promise(resolve=>setTimeout(resolve,(.05+count*secondsPerBeat)*1000));return token===generation;}
 async function play(){if(playing||starting){stop();return;}starting=true;const token=++generation;$("play").textContent="Annuler";status("Préparation des sons…");try{beginAudioSession();await initAudio();if(token!==generation)return;await context.resume();if(currentTick>=score.totalTicks)currentTick=0;if($("loop").checked){const bounds=boundary();if(!bounds)throw new Error("Vérifie les mesures de la boucle.");if(currentTick<bounds.start||currentTick>=bounds.end)currentTick=bounds.start;}if($("precount").checked&&!(await precount(token)))return;if(token!==generation)return;synth.seekPlayer(currentTick);synth.setPlayerTempo(0,Number($("speed").value));refreshParts();await synth.playPlayer();if(token!==generation){synth.stopPlayer();return;}starting=false;playing=true;$("play").textContent="Pause";status("Lecture en cours.");}catch(error){if(token!==generation)return;stop();status(error.message||String(error));}}
-function seek(tick){currentTick=Math.max(0,Math.min(score.totalTicks,Math.round(tick)));if(synth){synth.midiAllSoundsOff();synth.seekPlayer(currentTick);refreshParts();}paint();}
+function seek(tick){currentTick=Math.max(0,Math.min(score.totalTicks,Math.round(tick)));if(synth){moved=true;synth.midiAllSoundsOff();synth.seekPlayer(currentTick);refreshParts();}paint();}
 function updateTransportLayout(){
   const height=$("readerDock").getBoundingClientRect().height;
   document.documentElement.style.setProperty("--dock-height",`${height}px`);
@@ -123,6 +131,7 @@ async function poll(){
     if(playing){
       currentTick=synth.getPlayerCurrentTick();
       const bounds=$("loop").checked?boundary():null;
+      if(bounds&&currentTick<bounds.end)moved=false;
       if(bounds&&(currentTick>=bounds.end||!synth.isPlayerPlaying())){
         seek(bounds.start);
         if(!synth.isPlayerPlaying())await synth.playPlayer();
@@ -194,10 +203,10 @@ async function load(next){
     img.addEventListener("click",event=>{
       if(event.button!==0||importing||restoring)return;
       const rect=img.getBoundingClientRect();
-      const target=positionAtPoint(score.cursorEvents,index,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height,currentTick);
+      const bounds=$("loop").checked?boundary():null;
+      const target=positionAtPoint(score.cursorEvents,index,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height,currentTick,bounds);
       if(!target)return;
       if(playing||starting){stop();return;}
-      const bounds=$("loop").checked?boundary():null;
       if($("loop").checked&&(!bounds||target.tick<bounds.start||target.tick>=bounds.end)){
         $("loop").checked=false;persistPreferences();
       }

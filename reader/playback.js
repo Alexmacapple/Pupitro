@@ -157,12 +157,27 @@ export function countInAtTick(score, tick, speed) {
 export function loopBounds(score, start, end) {
   if (!score || !Number.isInteger(start) || !Number.isInteger(end) ||
       start < 1 || end < start || end > score.measureCount) return null;
-  const from = score.measureEvents.findIndex(event => event.id === start - 1);
-  if (from < 0) return null;
-  const startTick = score.measureEvents[from].tick;
-  const endTick = end === score.measureCount ? score.totalTicks :
-    score.measureEvents.find((event, index) => index > from && event.id === end)?.tick;
-  return endTick > startTick ? {start: startTick, end: endTick} : null;
+  const events = score.measureEvents;
+  const span = (from, to) => {
+    const startTick = events[from].tick, endTick = events[to + 1]?.tick ?? score.totalTicks;
+    return endTick > startTick ? {start: startTick, end: endTick} : null;
+  };
+  // D’abord un passage joué d’affilée sans sortir des mesures choisies.
+  let from = -1, to = -1;
+  for (const [index, {id}] of events.entries()) {
+    if (id < start - 1 || id > end - 1) {
+      if (to >= 0) break;
+      from = -1;
+      continue;
+    }
+    if (from < 0 && id === start - 1) from = index;
+    if (from >= 0 && id === end - 1) to = index;
+  }
+  if (to >= 0) return span(from, to);
+  // Une première ou une deuxième fois peut l’empêcher : suivre alors le trajet joué.
+  from = events.findIndex(event => event.id === start - 1);
+  to = events.findIndex((event, index) => index > from && event.id === end - 1);
+  return from >= 0 && to >= 0 ? span(from, to) : null;
 }
 
 export function cursorScrollOptions(top, reducedMotion) {
@@ -195,14 +210,17 @@ export function preparePositions(measures, segments, playback, pageCount) {
     measurePages: Object.fromEntries(measures.elements.map(item => [item.id, item.page]))};
 }
 
-export function positionAtPoint(events, page, x, y, currentTick = 0) {
+// À distance égale, une note jouée plusieurs fois se lit dans la boucle, puis au plus près.
+export function positionAtPoint(events, page, x, y, currentTick = 0, loop = null) {
   if (![x,y].every(Number.isFinite) || x<0 || x>1 || y<0 || y>1) return null;
   let nearest=null,distance=Infinity;
+  const outside=tick=>Number(Boolean(loop&&(tick<loop.start||tick>=loop.end)));
   for (const event of events) {
     if (event.page!==page || y<event.y || y>event.y+event.height) continue;
     const dx=Math.max(event.x-x,x-event.x-(event.width||0),0);
     if (dx>.025) continue;
-    if (dx<distance || dx===distance && Math.abs(event.tick-currentTick)<Math.abs(nearest.tick-currentTick)) {
+    if (dx<distance || dx===distance && (outside(event.tick)-outside(nearest.tick) ||
+        Math.abs(event.tick-currentTick)-Math.abs(nearest.tick-currentTick))<0) {
       nearest=event;distance=dx;
     }
   }
