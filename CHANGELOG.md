@@ -1,5 +1,12 @@
 # Historique
 
+## Fichier MuseScore 4 — à publier
+
+- Le message d’import dit maintenant qu’un fichier vient de MuseScore 4 et qu’il faut
+  choisir une édition MuseScore 2 ou 3. Il annonçait à tort un export MIDI invalide.
+- Contrôle de l’[issue #5](https://github.com/Alexmacapple/Pupitro/issues/5) : une
+  tablature liée à sa portée n’est pas jouée deux fois, hors ligne compris.
+
 ## Mesures de silence finales — 2026-12-30
 
 - Une partition qui finit par des mesures de silence se lit jusqu’au bout, métronome

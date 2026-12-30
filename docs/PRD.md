@@ -65,7 +65,8 @@ La bibliothèque utilise IndexedDB ; les ressources utilisent Cache Storage.
 Le terme « local » ne promet pas une sauvegarde permanente : garder les originaux
 dans Fichiers. La première installation et les mises à jour nécessitent Internet,
 puis import, rendu et lecture doivent fonctionner sans Mac ni réseau.
-Le moteur est épinglé : aucun engagement général sur les fichiers MuseScore 4.
+Le moteur est épinglé : les fichiers MuseScore 4 sont refusés, avec un message qui
+invite à choisir une édition MuseScore 2 ou 3.
 Les fichiers trop lourds ou certains éléments de notation peuvent rester incompatibles.
 
 Capacités contrôlées par fichier : MSCZ de 50 Mio, archive décompressée de 200 Mio,

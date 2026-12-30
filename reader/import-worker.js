@@ -18,6 +18,8 @@ self.onmessage = async ({data: {bytes, filename}}) => {
     const {default: WebMscore} = await import("./assets/webmscore/src/index.js");
     score = await WebMscore.load("mscz", new Uint8Array(bytes));
     const metadata = await score.metadata();
+    // Le style d’un fichier MuseScore 4 fait rendre au moteur une partition vide, sans erreur.
+    if (metadata.fileVersion >= 400) throw new Error("Ce fichier vient de MuseScore 4, que Pupitro ne lit pas encore. Choisis une édition MuseScore 2 ou 3 du morceau.");
     if (metadata.fileVersion < 300) {
       const xml = await score.saveMsc("mscx"), channel = new MessageChannel();
       const normalized = await new Promise((resolve, reject) => {

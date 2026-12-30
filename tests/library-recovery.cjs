@@ -71,6 +71,10 @@ const output=fs.mkdtempSync(path.join(os.tmpdir(),'pupitro-recovery-'));
       await expect(page.locator('#stop')).toBeDisabled();
     }finally{await page.evaluate(()=>window.restoreDigest());}
     await expect(page.locator('#status')).toContainText('2 partitions enregistrées',{timeout:90000});
+    // Un fichier MuseScore 4 est refusé d’après sa version, et rien n’est enregistré.
+    await page.locator('#scoreFile').setInputFiles([await tinyScore('Quatre',60,'4.70')]);
+    await expect(page.locator('#status')).toContainText('Quatre.mscz : Ce fichier vient de MuseScore 4',{timeout:90000});
+    assert.equal(await page.evaluate(async()=>(await (await import('./library.js')).listScores()).length),2);
     const budget=await page.evaluate(async()=>{
       const api=await import('./library.js'),{encodeBackup}=await import('./backup.js');
       const row=(await api.listScores()).find(item=>item.title==='Première'),record=await api.getScore(row.id);
