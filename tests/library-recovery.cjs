@@ -101,7 +101,7 @@ const output=fs.mkdtempSync(path.join(os.tmpdir(),'pupitro-recovery-'));
     await page.getByLabel('Nom dans Pupitro',{exact:true}).fill('Nouveau nom');
     await page.getByRole('button',{name:'Enregistrer le nom',exact:true}).click();
     await expect(page.locator('#libraryAction')).toBeHidden();
-    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.action),'rename','Renaming must return focus to the updated library entry');
+    await expect.poll(()=>page.evaluate(()=>document.activeElement?.dataset.action),'Renaming must return focus to the updated library entry').toBe('rename');
     await expect(page.locator('#libraryStatus')).toContainText('Nom enregistré');
     await page.locator('#closeLibrary').click();
     await page.locator('#scoreFile').setInputFiles(sourceFiles[1]);
@@ -129,7 +129,8 @@ const output=fs.mkdtempSync(path.join(os.tmpdir(),'pupitro-recovery-'));
     await page.getByRole('button',{name:'Supprimer Nouveau nom',exact:true}).click();
     await page.getByRole('button',{name:'Supprimer cette partition',exact:true}).click();
     await expect(page.locator('#libraryAction')).toBeHidden();
-    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.action),'open');
+    // La liste se reconstruit après la fermeture du dialogue : attendre le focus.
+    await expect.poll(()=>page.evaluate(()=>document.activeElement?.dataset.action)).toBe('open');
     await expect(page.locator('#libraryStatus')).toContainText('Partition supprimée');
     assertObservations(observations);
     console.log(JSON.stringify({abnormalCloseRecovered:true,oversizedNameRejected:true,lateCancellationCommitted:true,busyControls:true,shortViewport:true,renameFocus:true,deleteFocus:true,duplicateFocus:true,modalSuccessStatus:true,failedViewCleared:true,output}));
