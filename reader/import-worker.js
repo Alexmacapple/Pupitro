@@ -43,8 +43,9 @@ self.onmessage = async ({data: {bytes, filename}}) => {
     }
     progress("Préparation du son, du métronome et du curseur…");
     const midiData = await score.saveMidi(true, true);
-    const playback = preparePlayback(midiData, {silentDuration: metadata.duration});
     const measures = await score.measurePositions(), segments = await score.segmentPositions();
+    const playback = preparePlayback(midiData, {silentDuration: metadata.duration,
+      lastMeasure: measures.events.at(-1)?.position / 1000});
     const positions = preparePositions(measures, segments, playback, count);
     const pdf = new Blob([await score.savePdf()], {type: "application/pdf"});
     const {midi, secondsTick, ...timing} = playback;

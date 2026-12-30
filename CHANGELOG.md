@@ -1,5 +1,13 @@
 # Historique
 
+## Mesures de silence finales — 2026-12-30
+
+- Une partition qui finit par des mesures de silence se lit jusqu’au bout, métronome
+  compris, et sa dernière mesure peut tourner en boucle. La lecture s’arrêtait à la
+  dernière note et la boucle était refusée.
+- Durée inchangée quand la dernière mesure sonne : 25 partitions comparées. Essai réel
+  dans Chromium et WebKit. Les partitions déjà enregistrées sont à réimporter.
+
 ## Accord proposé à tempo rapide — 2026-12-29
 
 - « Copier le repère d’une note » propose l’accord touché, et non le précédent, quand

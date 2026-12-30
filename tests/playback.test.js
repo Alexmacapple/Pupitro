@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {preparePlayback, preparePositions, positionAtPoint} from "../reader/playback.js";
+import {preparePlayback, preparePositions, positionAtPoint, loopBounds} from "../reader/playback.js";
 import {validateArchive, importScore} from "../reader/import-score.js";
 import {zipSync} from "../reader/assets/fflate.js";
 
@@ -42,6 +42,30 @@ test("a score containing only rests retains its timeline and metronome",()=>{
   assert.equal(clicks.channels[0].channel,data.clickChannel);
   assert.equal(clicks.channels[0].notes,4);
   assert.equal(preparePlayback(midi(note),{silentDuration:20}).totalTicks,480);
+});
+
+test("trailing silent measures stay playable and loopable",()=>{
+  // Une noire, puis deux mesures de silence : le MIDI s’arrête avec la note.
+  const starts=[0,2,4],at=lastMeasure=>preparePlayback(midi(note),{lastMeasure});
+  const data=at(4);
+  assert.equal(data.totalTicks,5760);
+  assert.equal(data.duration,6);
+  const clicks=preparePlayback(data.midi);
+  assert.equal(clicks.totalTicks,5760);
+  assert.equal(clicks.channels.find(item=>item.channel===data.clickChannel).notes,12);
+  const score={...data,measureCount:3,measureEvents:starts.map((s,id)=>({id,tick:data.secondsTick(s)}))};
+  assert.deepEqual([1,2,3].map(n=>loopBounds(score,n,n)),
+    [{start:0,end:1920},{start:1920,end:3840},{start:3840,end:5760}]);
+  // Une dernière mesure qui sonne garde la fin exacte du MIDI.
+  for (const last of [undefined,NaN,0,.499]) assert.equal(at(last).totalTicks,480);
+  assert.equal(at(.5).totalTicks,2400);
+});
+
+test("a trailing silent measure lasts one bar of the current meter",()=>{
+  const threeEight=[0,255,88,4,3,3,24,8];
+  assert.equal(preparePlayback(midi([...threeEight,...note]),{lastMeasure:1.5}).totalTicks,1440+720);
+  assert.equal(preparePlayback(midi([...note,...threeEight]),{lastMeasure:1.5}).totalTicks,1440+720);
+  assert.throws(()=>preparePlayback(midi([])),/MIDI invalide/);
 });
 
 test("malformed and truncated MIDI fail instead of hanging or inventing notes",()=>{
