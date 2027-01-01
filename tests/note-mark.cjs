@@ -1,5 +1,5 @@
 // Choisir une note d'un accord et copier son repère, au clavier puis au toucher.
-const {launchObservedContext,assertObservations,closeObservedContext}=require('./browser.cjs');
+const {cutNetwork,launchObservedContext,assertObservations,closeObservedContext}=require('./browser.cjs');
 const runtime=require(process.env.PUPITRO_PLAYWRIGHT||'playwright');
 const {expect}=require((process.env.PUPITRO_PLAYWRIGHT||'playwright')+'/test');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
@@ -27,7 +27,7 @@ const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
     await page.goto(base);await page.waitForFunction(()=>!document.getElementById('openFile').disabled);
     if(offline){
       await expect(page.locator('#offlineStatus')).toContainText('Application prête hors ligne',{timeout:90000});
-      await context.setOffline(true);await page.reload();
+      await cutNetwork(context,page,observations);await page.reload();
       await page.waitForFunction(()=>!document.getElementById('openFile').disabled);
     }
     const open=page.locator('#noteMarkButton'),dialog=page.locator('#noteMark'),result=page.locator('#noteMarkStatus');
@@ -88,8 +88,17 @@ const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     // La copie et le choix des notes n'écrivent rien dans la bibliothèque.
 
+    // Réécoute au second passage : ce sont les notes de l'accord désigné qui repartent.
+    await page.evaluate(()=>{window.heard=[];const proto=JSSynth.Synthesizer.prototype,hook=proto.hookPlayerMIDIEvents;
+      proto.hookPlayerMIDIEvents=function(callback){return hook.call(this,(synth,type,event,data)=>{
+        const key=type===144&&event.getVelocity()>0&&event.getChannel()===0?event.getKey():null,skipped=callback(synth,type,event,data);
+        if(key!==null&&!skipped)window.heard.push(key);return skipped;});};});
+    const chord=notes.filter(n=>n.depart===target.depart&&n.etat==='attaque').map(n=>n.hauteur).sort();
+    await seek(target.depart);
     // Ouvrir pendant la lecture la met en pause.
     await page.locator('#play').click();await expect(page.locator('#play')).toHaveText('Pause',{timeout:30000});
+    await page.waitForFunction(n=>window.heard.length>=n,chord.length,{timeout:30000});
+    assert.deepEqual((await page.evaluate(()=>window.heard)).slice(0,chord.length).sort(),chord,'la réécoute ne reprend pas l’accord désigné');
     await open.click();await expect(dialog).toBeVisible();await expect(page.locator('#play')).toHaveText('Écouter');
     await page.locator('#closeNoteMark').click();
 

@@ -53,6 +53,16 @@ function assertObservations({posts,outside,errors,consoleCounts=new Map()}){
   const known=/^fluidsynth: (error: function (fluid_file_test is a stub, always returning true|fluid_stat is a stub, always returning -1)|Ignoring unrecognized meta event type 0x21)$/;
   assert.deepEqual([...consoleCounts.keys()].filter(message=>!known.test(message)),[],'Unexpected browser console errors');
 }
+// Coupe le réseau et le prouve : une adresse absente du cache répond avant, puis plus du tout.
+async function cutNetwork(context,page,observations){
+  const reach=()=>page.evaluate(()=>fetch('sw.js?temoin-reseau',{cache:'no-store'}).then(r=>r.ok,()=>false));
+  assert.equal(await reach(),true,'le réseau devait répondre avant la coupure');
+  await context.setOffline(true);
+  // L'échec provoqué ici s'inscrit dans la console ou les erreurs de page : lui seul est oublié.
+  const counts=new Map(observations.consoleCounts),errors=observations.errors.length;
+  assert.equal(await reach(),false,'le réseau répond encore après la coupure');
+  await page.waitForTimeout(200);observations.consoleCounts=counts;observations.errors.length=errors;
+}
 async function restoreTestPatches(page){
   if(!page||page.isClosed())return;
   await page.evaluate(()=>{
@@ -70,7 +80,7 @@ async function closeObservedContext(context,profile){
     if(profile&&process.env.PUPITRO_KEEP_PROFILE!=='1')fs.rmSync(profile,{recursive:true});
   }
 }
-module.exports={launchObservedContext,assertObservations,normalizeBase,restoreTestPatches,closeObservedContext};
+module.exports={cutNetwork,launchObservedContext,assertObservations,normalizeBase,restoreTestPatches,closeObservedContext};
 async function pressNote(page,method,offset){
   const target=await page.evaluate(async offset=>{
     const library=await import('./library.js');
