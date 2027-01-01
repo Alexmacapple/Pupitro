@@ -1,5 +1,13 @@
 # Historique
 
+## Tenues et points des fichiers MuseScore 2 — 2027-01-01
+
+- L’arc d’une note tenue s’affiche même quand le fichier cache le chiffre répété. Le
+  chiffre reste caché, comme dans MuseScore 2.
+- Une blanche pointée garde son point dans les tablatures à hampe barrée. Le fichier
+  d’origine et le son ne changent pas.
+- Les partitions déjà enregistrées sont à réimporter.
+
 ## Silence après la dernière note — 2026-12-30
 
 - Quand la dernière mesure finit par un silence, la lecture, le métronome et la boucle
