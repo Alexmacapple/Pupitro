@@ -11,14 +11,25 @@ const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
   const {exercice}=await import('./exercice-reperes.js');
   const {derouler,ecrire,lireNotes,retrouver}=await import('../reader/note-marks.js');
   const {createHash}=require('node:crypto');
+  // PUPITRO_OFFLINE=1 : le service worker est actif, puis le réseau est coupé avant le parcours.
+  const offline=process.env.PUPITRO_OFFLINE==='1';
   const context=await launchObservedContext(runtime[process.env.PUPITRO_ENGINE||'chromium'],path.join(output,'profile'),
-    {headless:true,viewport:{width:390,height:780},hasTouch:true,serviceWorkers:'block'},base,observations);
+    {headless:true,viewport:{width:390,height:780},hasTouch:true,serviceWorkers:offline?'allow':'block'},base,observations);
   try{
     const page=await context.newPage();
     // Presse-papiers observé : aucun accès à celui de la personne qui lance le test.
     await page.addInitScript(()=>{window.copied=[];window.refuseCopy=false;
-      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.refuseCopy)throw new Error('refus');window.copied.push(text);}}});});
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(window.refuseCopy)throw new Error('refus');window.copied.push(text);}}});
+      // Compteur d'écritures IndexedDB, pour prouver que la copie ne modifie pas la bibliothèque.
+      window.idbWrites=0;window.idbLog=[];
+      for(const name of ['put','add','delete','clear']){const original=IDBObjectStore.prototype[name];
+        IDBObjectStore.prototype[name]=function(...args){window.idbWrites++;window.idbLog.push(`${this.name}.${name}`);return original.apply(this,args);};}});
     await page.goto(base);await page.waitForFunction(()=>!document.getElementById('openFile').disabled);
+    if(offline){
+      await expect(page.locator('#offlineStatus')).toContainText('Application prête hors ligne',{timeout:90000});
+      await context.setOffline(true);await page.reload();
+      await page.waitForFunction(()=>!document.getElementById('openFile').disabled);
+    }
     const open=page.locator('#noteMarkButton'),dialog=page.locator('#noteMark'),result=page.locator('#noteMarkStatus');
     const legend=page.locator('#noteMarkPlace'),choices=page.locator('#noteMarkChoices input'),copied=()=>page.evaluate(()=>window.copied);
     await expect(open).toBeHidden();
@@ -29,6 +40,8 @@ const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
     const seek=tick=>page.locator('#seek').evaluate((el,value)=>{el.value=String(value);el.dispatchEvent(new Event('change',{bubbles:true}));},tick);
 
     const score=exercice();await add('exercice.mscz',score);
+    // Contrôle négatif : l'import écrit bien dans la bibliothèque, donc le compteur voit les écritures.
+    assert.ok(await page.evaluate(()=>window.idbWrites)>0,'le compteur d’écritures IndexedDB ne voit pas l’import');
     const {notes}=derouler(lireNotes(score),[0,1,0,1,2].map((id,i)=>({id,tick:i*1920})),createHash('sha256').update(score).digest('hex'));
     const target=notes.find(n=>n.mesure===2&&n.passage===2&&n.tick===960&&n.corde===4);
 
@@ -43,8 +56,11 @@ const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
     await expect(page.getByRole('radio',{name:'sol, corde de mi, case 3',exact:false})).toHaveCount(1);
     for(let i=0;i<4&&!await page.getByRole('radio',{name:/^sol, corde de sol, à vide/}).isChecked();i++)await page.keyboard.press('ArrowDown');
     await expect(page.locator('#noteMarkText')).toHaveValue(ecrire(target));
+    // Fenêtre mesurée : seule l'action de copie, sans navigation ni réglage entre les deux compteurs.
+    const writesBeforeCopy=await page.evaluate(()=>window.idbWrites);
     await page.locator('#copyNoteMark').focus();await page.keyboard.press('Enter');
     await expect(result).toContainText('Repère copié');
+    assert.equal(await page.evaluate(()=>window.idbWrites),writesBeforeCopy,'une écriture IndexedDB survient pendant la copie : '+JSON.stringify(await page.evaluate(()=>window.idbLog)));
     assert.deepEqual(await copied(),[ecrire(target)]);
     assert.equal(retrouver(notes,(await copied())[0]),target);
     await page.screenshot({path:path.join(output,'note-mark.png')});
@@ -70,6 +86,7 @@ const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
     await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(open).toBeFocused();
     assert.equal(Number(await page.locator('#seek').inputValue()),3*1920+960+100);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    // La copie et le choix des notes n'écrivent rien dans la bibliothèque.
 
     // Ouvrir pendant la lecture la met en pause.
     await page.locator('#play').click();await expect(page.locator('#play')).toHaveText('Pause',{timeout:30000});
