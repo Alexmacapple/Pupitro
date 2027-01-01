@@ -8,6 +8,12 @@ const base=process.env.PUPITRO_TEST_URL||'http://127.0.0.1:8770/';
 const output=fs.mkdtempSync(path.join(os.tmpdir(),'pupitro-export-'));
 const observations={errors:[],posts:[],outside:[],consoleCounts:new Map()};
 const sha256=buffer=>createHash('sha256').update(buffer).digest('hex');
+// Vérificateur de l'export : taille puis empreinte, contre l'original importé.
+const verifier=(octets,original)=>{
+  if(process.env.PUPITRO_MUTATION==='sans-verification')return;
+  assert.equal(octets.length,original.length,'taille différente entre l’original et l’export');
+  assert.equal(sha256(octets),sha256(original),'le MSCZ exporté diffère de l’original importé');
+};
 (async()=>{
   const {exercice}=await import('./exercice-reperes.js');
   const score=Buffer.from(exercice());
@@ -24,11 +30,14 @@ const sha256=buffer=>createHash('sha256').update(buffer).digest('hex');
     const download=await downloaded;
     const file=path.join(output,'export.mscz');
     await download.saveAs(file);
-    const exported=fs.readFileSync(file);
-    assert.equal(exported.length,score.length,'taille différente entre l’original et l’export');
-    assert.equal(sha256(exported),sha256(score),'le MSCZ exporté diffère de l’original importé');
-    // Contrôle négatif : une autre partition ne doit pas avoir la même empreinte.
-    assert.notEqual(sha256(Buffer.from(exercice({version:'2.06'}))),sha256(score));
+    // Mutation de contrôle (PUPITRO_MUTATION) : l'export tronqué, ou le vérificateur désactivé.
+    const telecharge=fs.readFileSync(file);
+    const exported=process.env.PUPITRO_MUTATION==='tronque'?telecharge.subarray(0,-1):telecharge;
+    verifier(exported,score);
+    // Contrôle négatif sur les octets réellement téléchargés : un octet changé ou une fin tronquée doivent être refusés.
+    const octetChange=Buffer.from(exported);octetChange[octetChange.length>>1]^=0x01;
+    assert.throws(()=>verifier(octetChange,score),/diffère/,'un octet changé n’est pas refusé');
+    assert.throws(()=>verifier(exported.subarray(0,-1),score),/taille/,'une fin tronquée n’est pas refusée');
     assertObservations(observations);
     console.log(JSON.stringify({result:'PASS',engine:process.env.PUPITRO_ENGINE||'chromium',bytes:score.length,sha256:sha256(score),output}));
   }finally{await closeObservedContext(context,path.join(output,'profile'));}
