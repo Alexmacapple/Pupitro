@@ -23,6 +23,26 @@ Cette page consigne des preuves passées, sans annoncer une validation général
 Une partition personnelle MuseScore 2 sert d’exemple. Ni elle ni ses captures
 ne sont publiées dans le dépôt ou l’artefact applicatif.
 
+## Tablature liée à sa portée — 1er janvier 2027
+
+`tests/doublons-tablature.cjs`, réseau coupé avant l’import, Chromium et WebKit, mêmes
+résultats. Notes comptées à l’entrée du synthétiseur, instants et fins compris.
+
+| Exercice | Attendues | Lecture | Second passage | Réouverture |
+|---|---|---|---|---|
+| A, portée seule | 12 | 12 | 7 sur 7 | 12 |
+| B, portée et tablature liées | 12 | 12 | 7 sur 7 | 12 |
+| C, comme B, deux voix à l’unisson sur deux cordes | 14 | 14 | 8 sur 8 | 14 |
+| T, mêmes portées sans lien, témoin doublé | 12 | 24, doublage détecté | — | — |
+
+- Boucles sur chacune des trois mesures : trois tours exacts, la tenue ne repart pas.
+- Sans le lien, le moteur joue les deux portées : la cause est dans le fichier, pas dans le
+  lecteur. Il ne supprime aucune note simultanée.
+- Unisson de C : les deux attaques partent au même instant sur la même hauteur MIDI, et le
+  MIDI du moteur arrête la première aussitôt. Une seule note tenue devrait donc
+  s’entendre, à confirmer à l’oreille ; les repères, eux, donnent deux voix et deux cordes.
+- Non réalisés : écoute humaine, iPhone, iPad, VoiceOver.
+
 ## Raccourci Espace — publié le 24 octobre 2026
 
 Trace : [issue #1](https://github.com/Alexmacapple/Pupitro/issues/1), étude et revue

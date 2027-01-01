@@ -65,6 +65,11 @@ Annonce produite : « Mesure 2, passage 2, noire 3, voix 1, sol, corde de sol, �
   annoncés. Première version muette à l’ouverture quand le focus allait droit sur un bouton
   radio, avec ou sans `autofocus`. Le titre reçoit maintenant le focus, ouverture annoncée
   cinq fois sur cinq. Traces lues dans la dernière phrase de VoiceOver, sans écoute humaine.
+- Hors ligne, 1er janvier 2027 : `tests/note-mark.cjs` avec `PUPITRO_OFFLINE=1`, Chromium et
+  WebKit. Une adresse témoin répond, le réseau est coupé, elle ne répond plus ; l’import, la
+  copie et la réécoute de l’accord au second passage suivent. Serveur arrêté au même moment.
+- Écran [avant](captures/repere-avant.png) et [après](captures/repere-apres.png), sur un
+  exercice inventé.
 - Coût sur ce fichier : 20 à 33 ms sous Node sur le MacBook Pro. Non mesuré sur iPhone.
 
 ## Limites et conséquences

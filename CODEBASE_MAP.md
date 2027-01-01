@@ -21,6 +21,7 @@
 | `serve_reader.py`, `tests/test_legacy_server.py` | Serveur Mac historique : autorité HTTP, échéance d’envoi et erreurs ; tests avec convertisseur simulé |
 | `tests/legacy.cjs`, `tests/browser.cjs` | Migration v2 et recette Chromium/WebKit, dont souris et toucher |
 | `tests/keyboard.cjs` | Espace : lecture/pause, fin réelle, focus, dialogues, répétitions et états occupés |
+| `tests/doublons-tablature.cjs` | Portée et tablature liées : chaque note jouée une fois, hors ligne, témoin doublé compris |
 | `tests/note-mark.cjs`, `tests/reperes*` | Choix et copie d’un repère au clavier et au toucher, format, concordance avec le moteur |
 | `tests/library.cjs`, `tests/backup.test.js` | Gestionnaire réel IndexedDB, annulations, erreurs de quota, redémarrage hors ligne et aller-retour de sauvegarde |
 | `tests/library-recovery.cjs`, `tests/fixtures.cjs` | MSCZ synthétiques, récupération de connexion, budget de sauvegarde et états de focus |
