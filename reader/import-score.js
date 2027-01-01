@@ -83,6 +83,20 @@ function validateDirectory(buffer, view, end, invalid) {
   return working;
 }
 
+// The web engine loses the augmentation dot of a slashed half note in SVG.
+// When a score holds one, use the short stem instead; the stored original is untouched.
+export async function restoreHalfNoteDots(bytes) {
+  const {unzipSync, zipSync} = await import("./assets/fflate.js");
+  const isScore = name => /\.mscx$/i.test(name), slashed = /<minimStyle>2<\/minimStyle>/g;
+  const scores = Object.entries(unzipSync(new Uint8Array(bytes), {filter: file => isScore(file.name)}))
+    .map(([name, content]) => [name, new TextDecoder().decode(content)])
+    .filter(([, xml]) => xml.search(slashed) >= 0 && /<dots>[1-9]<\/dots>\s*<durationType>half</.test(xml));
+  if (!scores.length) return bytes;
+  const files = unzipSync(new Uint8Array(bytes));
+  for (const [name, xml] of scores) files[name] = new TextEncoder().encode(xml.replace(slashed, "<minimStyle>1</minimStyle>"));
+  return zipSync(files, {level: 0}).buffer;
+}
+
 function scoreDocument(xml) {
   const document = new DOMParser().parseFromString(new TextDecoder().decode(xml), "application/xml");
   if (document.querySelector("parsererror") || document.documentElement.tagName !== "museScore") {
@@ -143,6 +157,21 @@ export function normalizeLegacyScore(xml, originalXml) {
     if (!play) { play = document.createElement("play"); harmony.append(play); }
     play.textContent = "0";
   }
+  // With showBackTied=0, MuseScore 2 hides the fret of a tied continuation but
+  // keeps its arc; the web engine drops both. Hide those frets one by one instead.
+  const elements = (parent, name) => [...parent.getElementsByTagName(name)];
+  const staves = elements(document, "Staff"), bodies = staves.filter(staff => staff.parentNode.tagName === "Score");
+  for (const [index, staff] of staves.filter(staff => staff.parentNode.tagName === "Part").entries()) {
+    const shown = elements(staff, "showBackTied")[0];
+    if (shown?.textContent !== "0" || !bodies[index]) continue;
+    shown.textContent = "1";
+    for (const note of elements(bodies[index], "Note")) {
+      const continued = children(note, "Spanner").some(spanner => spanner.getAttribute("type") === "Tie" && children(spanner, "prev").length);
+      if (!continued || children(note, "visible").length) continue;
+      const visible = document.createElement("visible");
+      visible.textContent = "0";note.append(visible);
+    }
+  }
   return new TextEncoder().encode(new XMLSerializer().serializeToString(document)).buffer;
 }
 
@@ -166,6 +195,8 @@ export async function importScore(file, onProgress, signal, {resolveExisting} = 
   // Own the bytes that were verified. In WebKit, persisting a File made from a
   // slice of another file can retain its backing file instead of just the MSCZ.
   const source = new Blob([original], {type:"application/octet-stream"});
+  const prepared = await restoreHalfNoteDots(bytes);
+  if (signal?.aborted) throw new DOMException("Import annulé.", "AbortError");
   const result = await new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./import-worker.js", import.meta.url), {type: "module"});
     const finish = (error, value) => {
@@ -188,7 +219,7 @@ export async function importScore(file, onProgress, signal, {resolveExisting} = 
       else if (data.type === "error") finish(new Error(data.message));
     };
     worker.onerror = event => { event.preventDefault(); finish(new Error("Le moteur de lecture n’a pas pu préparer cette partition.")); };
-    worker.postMessage({bytes, filename: file.name}, [bytes]);
+    worker.postMessage({bytes: prepared, filename: file.name}, [prepared]);
   });
   return {id, title: result.manifest.title, filename: file.name, source,
     importedAt: Date.now(), manifest: result.manifest, pages: result.pages, midi: result.midi, pdf: result.pdf};

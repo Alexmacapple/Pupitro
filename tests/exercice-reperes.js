@@ -15,7 +15,7 @@ const liaison = {
   "2.06": {depart: '<Tie id="2"></Tie>', arrivee: '<endSpanner id="2"/>'},
 };
 
-export function exercice({version = "3.02", cordes = true} = {}) {
+export function exercice({version = "3.02", cordes = true, style = "", coupe = false, pointee = false} = {}) {
   const ancien = version === "2.06", {depart, arrivee} = liaison[version];
   const accord = (duree, notes, piste, lien = "") => `<Chord>${piste ? `<track>${piste}</track>` : ""}<durationType>${duree}</durationType>${notes
     .map(([hauteur, frette, corde]) => `<Note>${piste ? `<track>${piste}</track>` : ""}${lien}<pitch>${hauteur}</pitch><tpc>${NOM[hauteur]}</tpc>${cordes ? `<fret>${frette}</fret><string>${corde}</string>` : ""}</Note>`).join("")}</Chord>`;
@@ -26,12 +26,12 @@ export function exercice({version = "3.02", cordes = true} = {}) {
     : voix.map(contenu => `<voice>${contenu}</voice>`).join("")}</Measure>`;
   const metrique = "<TimeSig><sigN>4</sigN><sigD>4</sigD></TimeSig>";
   const portee = [
-    mesure(1, "<startRepeat/>", [metrique + accord("quarter", ACCORD) + silence("quarter") + accord("half", TENUE, 0, depart)]),
+    mesure(1, `<startRepeat/>${coupe ? "<LayoutBreak><subtype>line</subtype></LayoutBreak>" : ""}`, [metrique + accord("quarter", ACCORD) + silence("quarter") + accord("half", TENUE, 0, depart)]),
     mesure(2, "<endRepeat>2</endRepeat>", [accord("half", TENUE, 0, arrivee) + accord("half", ACCORD), silence("half", 1) + accord("half", [[60, 0, 2]], 1)]),
-    mesure(3, "", [accord("whole", ACCORD)]),
+    mesure(3, "", [pointee ? accord("half", ACCORD).replace("<durationType>", "<dots>1</dots><durationType>") + accord("quarter", ACCORD) : accord("whole", ACCORD)]),
   ].join("");
-  const type = cordes ? '<StaffType group="tablature"><name>tab4StrCommon</name><lines>4</lines></StaffType>' : '<StaffType group="pitched"><name>stdNormal</name></StaffType>';
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><museScore version="${version}"><programVersion>${ancien ? "2.3.2" : "3.6.2"}</programVersion><Score><Division>480</Division><metaTag name="workTitle">Exercice &amp; repères</metaTag><Part><Staff id="1">${type}</Staff><trackName>Ukulélé</trackName><Instrument><trackName>Ukulélé</trackName><StringData><frets>12</frets><string>67</string><string>60</string><string>64</string><string>69</string></StringData><Channel><program value="24"/></Channel></Instrument></Part><Staff id="1">${portee}</Staff></Score></museScore>`;
+  const type = cordes ? `<StaffType group="tablature"><name>tab4StrCommon</name><lines>4</lines>${style}</StaffType>` : '<StaffType group="pitched"><name>stdNormal</name></StaffType>';
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><museScore version="${version}"><programVersion>${ancien ? "2.3.2" : "3.6.2"}</programVersion><Score>${ancien ? "<Style><Spatium>1.76389</Spatium></Style>" : ""}<Division>480</Division><metaTag name="workTitle">Exercice &amp; repères</metaTag><Part><Staff id="1">${type}</Staff><trackName>Ukulélé</trackName><Instrument><trackName>Ukulélé</trackName><StringData><frets>12</frets><string>67</string><string>60</string><string>64</string><string>69</string></StringData><Channel><program value="24"/></Channel></Instrument></Part><Staff id="1">${portee}</Staff></Score></museScore>`;
   return zipSync({
     "META-INF/container.xml": encode(`<container><rootfiles>${ancien ? "" : '<rootfile full-path="score_style.mss"/>'}<rootfile full-path="score.mscx"/></rootfiles></container>`),
     "score.mscx": encode(xml),
